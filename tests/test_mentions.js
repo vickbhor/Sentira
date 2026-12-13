@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {collect}=require('../frontend/assets/mentions.js');
+const user=content=>({role:'user',content});
+assert.deepEqual(collect([user("I'm nervous about my exam.")]).map(x=>x.label),['Worry']);
+assert.deepEqual(collect([user("I'm having trouble sleeping."),user('I feel tired today.'),user("I can't concentrate on my studies.")]).map(x=>x.label),['Sleep difficulty','Tiredness','Concentration difficulty']);
+for(const message of ["I'm not nervous", 'My friend is tired', 'If I feel sad, what happens?', 'He said I feel sad.', '“I feel tired.”', 'I feel tired but not anymore.', 'I have no trouble sleeping.', 'I feel fine.'])assert.deepEqual(collect([user(message)]),[],message);
+assert.deepEqual(collect([{role:'assistant',content:'I feel tired.'}]),[]);
+assert.equal(collect([user('I feel tired.'),user("I'm tired today.")]).length,1);
+assert.deepEqual(collect([]),[]);
+assert.deepEqual(collect([user('Today I am a bit anxious about the exam.')]),[{label:'Worry',wording:'Today I am a bit anxious'}]);
+console.log('Mention checks passed: direct wording, negation, quotations, third person, duplicates, assistant exclusion and empty session.');
+
+const {conditions}=require('../frontend/assets/mentions.js');
+const named=messages=>conditions(messages).filter(x=>x.mentioned).map(x=>x.label);
+assert.deepEqual(named([]),[]);
+assert.deepEqual(named([user('What is depression?'),user('I read about OCD.')]),['Depression','OCD']);
+assert.deepEqual(named([user('I am nervous and tired.'),{role:'assistant',content:'Anxiety'}]),[]);
+assert.deepEqual(named([user('This article is not about PTSD.')]),['PTSD']);
+assert.deepEqual(named([user('A book about obsessive-compulsive disorder and anxiety.')]),['Anxiety','OCD']);
+console.log('Literal condition name checks passed. No personal inference.');

@@ -1,0 +1,151 @@
+{
+  "whisper": {
+    "base_model": "openai/whisper-base",
+    "dataset": "DAIC-WOZ",
+    "config": {
+      "rank": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "lr": 1e-05,
+      "epochs": 3,
+      "batch_size": 2,
+      "accumulation": 4,
+      "train_cap": 600,
+      "val_cap": 100,
+      "test_cap": 100,
+      "seed": 42,
+      "method": "fp32_lora"
+    },
+    "counts": {
+      "train": 600,
+      "validation": 100,
+      "test": 100
+    },
+    "speaker_counts": {
+      "train": 91,
+      "validation": 16,
+      "test": 34
+    },
+    "base_validation": {
+      "wer": 0.21852152721364745,
+      "cer": 0.15712742980561556,
+      "n": 100,
+      "wall_seconds": 10.287114704000032,
+      "rtf_including_features": 0.029006385743691056
+    },
+    "tuned_validation": {
+      "wer": 0.1852152721364744,
+      "cer": 0.12742980561555076,
+      "n": 100,
+      "wall_seconds": 12.33379504200002,
+      "rtf_including_features": 0.03477737217538424
+    },
+    "base_test": {
+      "wer": 0.11391223155929038,
+      "cer": 0.07445923460898503,
+      "n": 100,
+      "wall_seconds": 9.395526123999844,
+      "rtf_including_features": 0.029331595880382002
+    },
+    "tuned_test": {
+      "wer": 0.07096171802054155,
+      "cer": 0.04305324459234609,
+      "n": 100,
+      "wall_seconds": 11.055038427999989,
+      "rtf_including_features": 0.034512374861467056
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 1.2787213464577993,
+        "validation": {
+          "wer": 0.21364744110479286,
+          "cer": 0.148488120950324,
+          "n": 100,
+          "wall_seconds": 12.572131171000365,
+          "rtf_including_features": 0.03544940411955552
+        }
+      },
+      {
+        "epoch": 2,
+        "train_loss": 1.1421633537610372,
+        "validation": {
+          "wer": 0.19496344435418358,
+          "cer": 0.1330093592512599,
+          "n": 100,
+          "wall_seconds": 12.58750438099969,
+          "rtf_including_features": 0.035492751673480025
+        }
+      },
+      {
+        "epoch": 3,
+        "train_loss": 1.0066248708963395,
+        "validation": {
+          "wer": 0.1852152721364744,
+          "cer": 0.12742980561555076,
+          "n": 100,
+          "wall_seconds": 12.247417396999936,
+          "rtf_including_features": 0.034533814738474375
+        }
+      }
+    ],
+    "wer_improvement_percentage_points": 4.295051353874883,
+    "domain": "DAIC-WOZ participant interview speech; test denotes historical official development split, not independent official test"
+  },
+  "qwen": {
+    "base": "Qwen/Qwen2.5-1.5B-Instruct",
+    "dataset": "https://raw.githubusercontent.com/uccollab/AnnoMI/main/AnnoMI-simple.csv",
+    "config": {
+      "rank": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "lr": 0.0002,
+      "epochs": 3,
+      "batch_size": 1,
+      "accumulation": 8,
+      "max_length": 1024,
+      "seed": 42,
+      "method": "fp32_lora"
+    },
+    "counts": {
+      "test": 105,
+      "validation": 109,
+      "train": 352
+    },
+    "base_val_loss": 2.9377171108027818,
+    "best_tuned_val_loss": 2.276503708376102,
+    "base_test_loss": 3.1134789499759674,
+    "tuned_test_loss": 2.39387875739336,
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 2.338425388390368,
+        "val_loss": 2.2777643099713285
+      },
+      {
+        "epoch": 2,
+        "train_loss": 2.0571047200567345,
+        "val_loss": 2.276503708376102
+      },
+      {
+        "epoch": 3,
+        "train_loss": 1.8170999072238125,
+        "val_loss": 2.3488990684506366
+      }
+    ],
+    "base_mean_generation_seconds": 1.420175,
+    "tuned_mean_generation_seconds": 0.996575,
+    "clinical_validation": false,
+    "review_pending": true
+  },
+  "text_cnn": {
+    "macro_f1": 0.725047260238229,
+    "balanced_accuracy": 0.728125,
+    "source": "Uploaded checkpoint metadata"
+  },
+  "audio": {
+    "pooled_auc": 0.648,
+    "independent_test": false,
+    "source": "Original v16 model card"
+  }
+}
