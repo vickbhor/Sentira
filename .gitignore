@@ -19,3 +19,8 @@ models/*
 *.log
 *.sqlite*
 .DS_Store
+
+/models/
+/.venv/
+/PRIVATE_README.txt
+/sha256_manifest.json
