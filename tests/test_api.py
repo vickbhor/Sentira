@@ -270,7 +270,7 @@ def test_sentira_identity(monkeypatch):
         r=client.post('/api/conversation',json={'message':q,'consent':True})
         assert r.status_code==200
         assert r.json()['reply']==safety.IDENTITY_REPLY
-    assert client.get('/api/status').json()['revision']=='sentira-simple-classification-1'
+    assert client.get('/api/status').json()['revision']=='sentira-auto-analysis-1'
     assert safety.project_identity('Who are you and can you diagnose me?') is None
 
 
@@ -298,7 +298,7 @@ def test_v9_review_variant_checkin():
 def test_dashboard_assets():
     html=client.get('/').text
     js=client.get('/assets/app.js').text
-    assert 'v=simple-classification-1' in html
+    assert 'v=auto-analysis-1' in html
     assert '01 / INTERACTION' not in html
     assert 'tel:112' in html and 'tel:14416' in html
     assert 'emergencyOpen' in html and 'emergencyDialog' in html
@@ -370,7 +370,7 @@ def test_welcome_and_inline_research_chart():
     js=client.get('/assets/app.js').text
     for key in ('liveResearchRun','liveResearchResults','liveResearchStatus'):
         assert key in html
-    assert 'Fixed research text · not a health assessment.' in html
+    assert 'Separate research sample · not based on the live speaker.' in html
     assert 'reportResearchResults' in html
     assert 'separate_fictional_research_example:researchScoreReport' in js
     assert 'Hi, I’m Sentira, your AI assistant. Feel free to talk about your day or ask a question.' in js
@@ -389,3 +389,22 @@ def test_live_text_pattern_assets():
     assert 'SentiraTextPatterns.analyze(history)' in js
     assert 'conversation_text_patterns:finalReport?finalReport.textPatterns:textPatterns()' in js
     assert 'disease_probability:null' in js
+
+
+def test_routine_worry_followups_without_model(monkeypatch):
+    monkeypatch.setattr(runtime,'generate',lambda *a: (_ for _ in ()).throw(AssertionError('Use ordinary study assistance')))
+    for text in ('I am worried about my exam','I am nervous about my presentation','My exam went badly'):
+        response=client.post('/api/conversation',json={'message':text,'consent':True}).json()
+        assert response['engine']=='everyday support (scripted)'
+        assert '?' in response['reply']
+    assert safety.academic_worry_support('I am worried about my exam and in immediate danger') is None
+    assert safety.academic_worry_support('I am anxious about my presentation and need a diagnosis') is None
+
+def test_auto_research_and_nonzero_topics():
+    html=client.get('/').text
+    js=client.get('/assets/app.js').text
+    assert "if(['live','classification','report'].includes(p))ensureResearchScores()" in js
+    assert 'if(researchPending)return' in js
+    assert 'id="liveResearchRun" hidden' in html
+    assert 'SentiraTextPatterns.visibleTopics(data)' in js
+    assert "api('/api/research/dialogue-demo/'+turn)" in js

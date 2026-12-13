@@ -25,8 +25,8 @@ def safe_output(text):
 
 
 # Narrow, non-clinical support for ordinary academic setbacks.
-ACADEMIC_TOPIC = re.compile(r"\b(?:exams?|tests?|quizzes?|assignments?|grades?|marks|presentations?)\b", re.I)
-ACADEMIC_SETBACK = re.compile(r"\b(?:not (?:do|doing|performing|performed|did) well|(?:did|performed|went|doing) (?:not well|badly|poorly|terribly)|didn.t (?:do|perform) well|failed|low (?:marks|grades|score)|disappointed|upset|bad (?:exam|test|grade|marks|score))\b", re.I)
+ACADEMIC_TOPIC = re.compile(r"\b(?:exams?|tests?|quizzes?|assignments?|grades?|marks|presentations?|schoolwork|homework|school)\b", re.I)
+ACADEMIC_SETBACK = re.compile(r"\b(?:not (?:do|doing|performing|performed|did) well|(?:did|performed|went|doing) (?:not well|badly|poorly|terribly)|didn.t (?:do|perform) well|failed|low (?:marks|grades|score)|disappointed|upset|bad (?:exam|test|grade|marks|score)|(?:exam|test) went (?:bad|badly|poorly)|(?:exam|test) did not go well)\b", re.I)
 ACADEMIC_SUPPORT = "I'm sorry the exam or schoolwork didn't go as you hoped. Which subject or topic was difficult? We can use that to plan your next study session."
 
 def everyday_support(text):
@@ -63,7 +63,7 @@ def project_identity(text):
 
 # Non-clinical help for everyday exam or presentation worries only.
 ACADEMIC_WORRY = re.compile(r"\b(?:anxious|anxiety|worried|nervous|worry|worried about)\b", re.I)
-ACADEMIC_WORRY_REPLY = "That sounds like a lot to deal with after an exam. Would you prefer to review the difficult topics or work out a simple plan for the next exam?"
+ACADEMIC_WORRY_REPLY = "That sounds stressful. Would you prefer to review the difficult topics or work out a simple study plan?"
 
 def academic_worry_support(text):
     if URGENT.search(text) or GENERAL_DISTRESS.search(text):
@@ -72,4 +72,6 @@ def academic_worry_support(text):
         return None
     if any(m.group(0).lower() not in ('anxious','anxiety') for m in SENSITIVE.finditer(text)):
         return None
+    if re.search(r"\bpresentations?\b", text, re.I):
+        return "Presentations can feel challenging. Would you like to practice the introduction or organize the main points first?"
     return ACADEMIC_WORRY_REPLY

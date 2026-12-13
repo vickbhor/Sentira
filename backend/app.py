@@ -39,7 +39,7 @@ def status():
             'whisper_loaded':bool(runtime.whisper.cache_info().currsize), 'qwen_loaded':False, 'qwen_variant':'base_instruct', 'qwen_runtime':runtime.QWEN_RUNTIME,
             'text_cnn_file':aura_topic_model.status()['trained_weights_available'],
             'historical_audio_artifact': historical.is_file() and hashlib.sha256(historical.read_bytes()).hexdigest()==MODEL_SHA256,
-            'revision':'sentira-simple-classification-1','local_only':True,'clinical_validation':False,'whisper_variant':'fine_tuned_lora','chat_enabled':os.getenv('SENTIRA_ENABLE_EXPERIMENTAL_CHAT','0')=='1'}
+            'revision':'sentira-auto-analysis-1','local_only':True,'clinical_validation':False,'whisper_variant':'fine_tuned_lora','chat_enabled':os.getenv('SENTIRA_ENABLE_EXPERIMENTAL_CHAT','0')=='1'}
 
 @app.get('/api/research')
 def research(): return json.loads((ROOT/'docs'/'metrics.json').read_text())
@@ -64,6 +64,8 @@ def conversation(body:Turn):
         checkin=safety.first_everyday_checkin(message, body.history)
         if checkin: return {'reply':checkin,'engine':'everyday support (scripted)'}
         return {'reply':blocked,'engine':'safety notice'}
+    school_reply=safety.academic_worry_support(message)
+    if school_reply: return {'reply':school_reply,'engine':'everyday support (scripted)'}
     everyday=safety.everyday_support(message)
     if everyday: return {'reply':everyday,'engine':'everyday support (scripted)'}
     if os.getenv('SENTIRA_ENABLE_EXPERIMENTAL_CHAT','0')!='1':

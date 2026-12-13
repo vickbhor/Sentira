@@ -15,7 +15,8 @@
       return {label,matching_turns:count,percent:total?Math.round(count*1000/total)/10:null};
     })};
   }
-  const api={analyze};
+  function visibleTopics(data){return (data?.topics||[]).filter(t=>Number.isFinite(t.percent)&&t.percent>0);}
+  const api={analyze,visibleTopics};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SentiraTextPatterns=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

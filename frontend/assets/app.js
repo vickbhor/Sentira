@@ -6,7 +6,7 @@ let finalReport=null, pendingMeasurements=0;
 const TOPIC_WORDS=[['School and exams',/\b(?:school|college|exams?|grades?|marks|chemistry|assignments?)\b/i],['Study and presentations',/\b(?:study|studying|presentation|homework|revision)\b/i],['Worry-related words',/\b(?:worry|worried|nervous|anxious|anxiety)\b/i],['Low-mood words',/\b(?:sad|upset|depressed|depression|low mood)\b/i],['Rest and sleep',/\b(?:sleep|sleepy|tired|rest)\b/i],['Family or friends',/\b(?:parents?|family|friends?)\b/i]];
 function sessionTopics(){return TOPIC_WORDS.filter(([,pattern])=>history.some(m=>m.role==='user'&&pattern.test(m.content))).map(([name])=>name);}
 function textPatterns(){return SentiraTextPatterns.analyze(history);}
-function drawTextPatterns(id,data){const n=$(id);n.replaceChildren();if(!data.user_turns){n.append(el('p','Speak or type to begin.','small muted'));return;}for(const item of data.topics){const row=el('div',undefined,'topic-score'),head=el('div',undefined,'section-head'),track=el('div',undefined,'bar-track'),bar=el('i');head.append(el('span',item.label),el('strong',item.percent.toFixed(1)+'%'));bar.style.width=item.percent+'%';track.append(bar);row.append(head,track);n.append(row);}}
+function drawTextPatterns(id,data){const n=$(id);n.replaceChildren();const items=SentiraTextPatterns.visibleTopics(data);n.closest('section,article').hidden=!items.length;if(!items.length)return;for(const item of items){const row=el('div',undefined,'topic-score'),head=el('div',undefined,'section-head'),track=el('div',undefined,'bar-track'),bar=el('i');head.append(el('span',item.label),el('strong',item.percent.toFixed(1)+'%'));bar.style.width=item.percent+'%';track.append(bar);row.append(head,track);n.append(row);}}
 function sessionMentions(){return SentiraMentions.collect(history);}
 function sessionConditions(){return SentiraMentions.conditions(history);}
 let history=[], recordings=[], busy=false, recording=null, timer=null, generation=0, models={}, stored=read('history',[]), settings=read('settings',{light:false,speak:false,save:false});
@@ -16,7 +16,7 @@ let sessionId=newSessionId(), lastCompleted=null;
 function newSessionId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
 function persistHistory(){try{localStorage.setItem('sentira.history',JSON.stringify(stored));return true}catch{return false}}
 const pages={home:'Overview',live:'Live conversation',audio:'Audio analysis',report:'Session report',classification:'Research classification report',history:'Session history',settings:'Settings',about:'About Sentira',help:'Help & support'};
-function route(){let p=location.hash.slice(1);if(!pages[p])p='home';if(p!=='live'&&liveActive){stopLive();requestController?.abort();}document.querySelectorAll('.page').forEach(n=>n.hidden=n.id!==p);document.querySelectorAll('[data-nav]').forEach(n=>n.dataset.nav===p?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));$('breadcrumb').textContent=pages[p];if(p==='audio')renderAudio();if(p==='report')renderSummary();if(p==='history')renderHistory();if(p==='settings'){renderStatus();loadResearch()}window.scrollTo(0,0)}
+function route(){let p=location.hash.slice(1);if(!pages[p])p='home';if(p!=='live'&&liveActive){stopLive();requestController?.abort();}document.querySelectorAll('.page').forEach(n=>n.hidden=n.id!==p);document.querySelectorAll('[data-nav]').forEach(n=>n.dataset.nav===p?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));$('breadcrumb').textContent=pages[p];if(p==='audio')renderAudio();if(p==='report')renderSummary();if(['live','classification','report'].includes(p))ensureResearchScores();if(p==='history')renderHistory();if(p==='settings'){renderStatus();loadResearch()}window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function applySettings(){document.body.classList.toggle('light',!!settings.light);$('theme').textContent=settings.light?'Dark theme':'Light theme';$('speak').checked=!!settings.speak;for(const id of ['saveHistory','saveHistoryLive','saveHistoryPage'])$(id).checked=!!settings.save;save('settings',settings)}
 $('theme').onclick=()=>{settings.light=!settings.light;applySettings();renderAudio()};$('speak').onchange=e=>{settings.speak=e.target.checked;applySettings()};for(const id of ['saveHistory','saveHistoryLive','saveHistoryPage'])$(id).onchange=e=>{settings.save=e.target.checked;applySettings();renderHistory()};applySettings();
@@ -200,12 +200,14 @@ function renderSummary(){
 $('export').onclick=()=>{const report={report_type:'Non-clinical session text patterns and voice measurements',conversation_text_patterns:finalReport?finalReport.textPatterns:textPatterns(),condition_assessment:'not_assessed',disease_probability:null,recordings:reportRecordings(),separate_fictional_research_example:researchScoreReport};let blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='sentira_session_report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('print').onclick=()=>window.print();$('textDemo').onclick=async()=>{try{let d=await api('/api/research/text-demo/study');$('textResult').textContent=`${d.status.replaceAll('_',' ')} — ${d.note}`}catch(e){$('textResult').textContent=e.message}};
 
-let researchScoreReport=null;
+let researchScoreReport=null, researchStarted=false, researchPending=false;
+function ensureResearchScores(){if(!researchStarted){researchStarted=true;void runResearchScores();}}
 const researchLabels={depression:'Depression',anxiety:'Anxiety',ocd:'OCD',ptsd:'PTSD',other:'Other'};
 function clearResearchScores(){researchScoreReport=null;$('researchScoreResults').replaceChildren();renderLiveResearchPlaceholder();$('printResearchScores').disabled=true;$('exportResearchScores').disabled=true;}
 async function runResearchScores(){
-  const button=$('runResearchScores');clearResearchScores();button.disabled=true;$('liveResearchRun').disabled=true;$('liveResearchStatus').textContent='';
-  $('researchScoreStatus').textContent='';
+  if(researchPending)return;researchStarted=true;researchPending=true;
+  const button=$('runResearchScores'), liveButton=$('liveResearchRun');clearResearchScores();button.hidden=true;liveButton.hidden=true;button.disabled=true;liveButton.disabled=true;$('liveResearchStatus').textContent='Loading research scores…';
+  $('researchScoreStatus').textContent='Loading research scores…';
   try{
     const turn=2; // Fixed non-personal research text; never use session history.
     const data=await api('/api/research/dialogue-demo/'+turn);
@@ -221,8 +223,8 @@ async function runResearchScores(){
     n.append(el('p','Highest-scoring text category: '+leaders.join(' / ')+' · '+(max*100).toFixed(1)+'%','small muted'));
     researchScoreReport={report_type:'AI-generated fictional research example only',example: data.sample, example_id:turn,text_category_scores_percent:Object.fromEntries(entries.map(([k,v])=>[k,Math.round(v*1000)/10])),highest_scoring_text_categories:leaders,highest_score_percent:Math.round(max*1000)/10,exploratory_dataset_pattern:clear?'clear':'unclear',individual_disease_prediction:null,warning:'Not a clinical assessment. Any future clinical use requires independent validation and qualified psychiatrist review.'};
     $('researchScoreStatus').textContent='';$('liveResearchStatus').textContent='';for(const id of ['liveResearchResults','reportResearchResults'])$(id).replaceChildren(...Array.from(n.children,child=>child.cloneNode(true)));$('printResearchScores').disabled=false;$('exportResearchScores').disabled=false;
-  }catch(e){clearResearchScores();$('researchScoreStatus').textContent=e.message;$('liveResearchStatus').textContent=e.message;}
-  finally{button.disabled=false;$('liveResearchRun').disabled=false;}
+  }catch(e){clearResearchScores();$('researchScoreStatus').textContent=e.message;$('liveResearchStatus').textContent=e.message;button.hidden=false;liveButton.hidden=false;}
+  finally{researchPending=false;button.disabled=false;liveButton.disabled=false;}
 }
 function renderLiveResearchPlaceholder(){for(const id of ['liveResearchResults','reportResearchResults']){const n=$(id);n.replaceChildren();for(const name of Object.values(researchLabels)){const row=el('div',undefined,'topic-score'),head=el('div',undefined,'section-head');head.append(el('span',name),el('strong','— %'));const track=el('div',undefined,'bar-track');row.append(head,track);n.append(row);}}$('liveResearchStatus').textContent='';}
 $('runResearchScores').onclick=runResearchScores;
